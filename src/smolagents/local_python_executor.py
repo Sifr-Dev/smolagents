@@ -679,7 +679,17 @@ def evaluate_augassign(
 ) -> Any:
     def get_current_value(target: ast.AST) -> Any:
         if isinstance(target, ast.Name):
-            return state.get(target.id, 0)
+            if target.id in state:
+                return state[target.id]
+            if target.id in custom_tools:
+                return custom_tools[target.id]
+            if target.id in ERRORS:
+                return ERRORS[target.id]
+            if target.id in static_tools:
+                raise InterpreterError(
+                    f"Cannot assign to name '{target.id}': doing this would erase the existing tool!"
+                )
+            raise InterpreterError(f"The variable `{target.id}` is not defined.")
         elif isinstance(target, ast.Subscript):
             obj = evaluate_ast(target.value, state, static_tools, custom_tools, authorized_imports)
             key = evaluate_ast(target.slice, state, static_tools, custom_tools, authorized_imports)

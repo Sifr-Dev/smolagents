@@ -1930,6 +1930,36 @@ exec(compile('{unsafe_code}', 'no filename', 'exec'))
         assert str(result) == "a == b"
 
 
+class TestEvaluateAugAssign:
+    @pytest.mark.parametrize(
+        "code, state",
+        [
+            ("total += 5", {}),
+            ("total -= 5", {}),
+            ("name += 'a'", {}),
+            ("items += [1]", {}),
+            ("total += 5", {"other": 1}),
+        ],
+    )
+    def test_augassign_on_undefined_name_raises_name_error(self, code, state):
+        with pytest.raises(InterpreterError) as exception_info:
+            evaluate_python_code(code, {}, state=state)
+        assert "is not defined" in str(exception_info.value)
+
+    @pytest.mark.parametrize(
+        "code, state, expected",
+        [
+            ("total += 5", {"total": 1}, 6),
+            ("total -= 5", {"total": 1}, -4),
+            ("name += 'a'", {"name": "b"}, "ba"),
+            ("items += [1]", {"items": [2]}, [2, 1]),
+        ],
+    )
+    def test_augassign_on_defined_name_keeps_working(self, code, state, expected):
+        evaluate_python_code(code, {}, state=state)
+        assert state[code.split()[0]] == expected
+
+
 class TestEvaluateBoolop:
     @pytest.mark.parametrize("a", [1, 0])
     @pytest.mark.parametrize("b", [2, 0])
